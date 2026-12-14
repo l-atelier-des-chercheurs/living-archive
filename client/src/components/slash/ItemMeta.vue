@@ -32,15 +32,15 @@
     </div>
 
     <div class="u-spacingBottom" v-if="!is_marker">
-      <TagsField
-        :label="$t('keywords')"
-        :field_name="'keywords'"
-        :tag_type="'keywords'"
-        :local_suggestions="[]"
-        :content="file.keywords"
-        :path="file.$path"
-        :can_edit="true"
+      <DLabel :str="$t('keywords')" />
+      <KeywordsPicker
+        :value="keywords"
+        :used="used_keywords"
+        @input="saveKeywords"
       />
+      <p v-if="keywords_error" class="_itemMeta--error">
+        {{ keywords_error }}
+      </p>
     </div>
 
     <div class="u-spacingBottom" v-if="authors_path !== 'noone'">
@@ -106,6 +106,8 @@
 import PositionPicker from "@/adc-core/inputs/PositionPicker.vue";
 import RemoveMenu2 from "@/adc-core/fields/RemoveMenu2.vue";
 import TimelineDateField from "@/components/slash/TimelineDateField.vue";
+import KeywordsPicker from "@/components/slash/KeywordsPicker.vue";
+import { rankKeywords } from "@/utils/keywords.js";
 
 export default {
   props: {
@@ -118,10 +120,14 @@ export default {
     PositionPicker,
     RemoveMenu2,
     TimelineDateField,
+    KeywordsPicker,
   },
   data() {
     return {
       show_remove_menu: false,
+      // shown at once, until the server's answer comes back in the file
+      pending_keywords: null,
+      keywords_error: "",
     };
   },
   computed: {
@@ -129,11 +135,42 @@ export default {
     is_marker() {
       return this.file.$type === "marker";
     },
+    keywords() {
+      if (this.pending_keywords) return this.pending_keywords;
+      return Array.isArray(this.file.keywords) ? this.file.keywords : [];
+    },
+    // the keywords of the folder's medias, most used first
+    used_keywords() {
+      const folder_path = this.file.$path.split("/").slice(0, -1).join("/");
+      return rankKeywords(this.$api.store[folder_path]?.$files || []);
+    },
     authors_path() {
       return this.file.$authors || "noone";
     },
   },
+  watch: {
+    "file.$path"() {
+      this.pending_keywords = null;
+      this.keywords_error = "";
+    },
+  },
   methods: {
+    async saveKeywords(keywords) {
+      this.pending_keywords = keywords;
+      this.keywords_error = "";
+      try {
+        await this.$api.updateMeta({
+          path: this.file.$path,
+          new_meta: { keywords },
+        });
+      } catch (err) {
+        this.keywords_error = this.$t("error_with_code", {
+          code: err?.code || err?.message || "",
+        });
+      } finally {
+        if (this.pending_keywords === keywords) this.pending_keywords = null;
+      }
+    },
     onRemovedSuccessfully() {
       this.show_remove_menu = false;
       this.$emit("removed");
@@ -167,6 +204,11 @@ export default {
   max-width: 50px;
   margin-left: auto;
   margin-right: auto;
+}
+
+._itemMeta--error {
+  margin: calc(var(--spacing) / 4) 0 0;
+  color: var(--c-rouge);
 }
 
 ._itemMeta--remove {

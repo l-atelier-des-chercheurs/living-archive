@@ -80,47 +80,11 @@
         saved right away once it is sent -->
         <div v-if="item.status !== 'failed'" class="_upload--keywords">
           <div class="_upload--dateLabel">{{ $t("keywords") }}</div>
-          <div class="_upload--choices">
-            <span
-              v-for="keyword in item.keywords"
-              :key="keyword"
-              class="_upload--keyword"
-            >
-              {{ keyword }}
-              <button
-                type="button"
-                class="_upload--keywordRemove"
-                :aria-label="$t('remove')"
-                @click="removeKeyword(item, keyword)"
-              >
-                <b-icon icon="x" />
-              </button>
-            </span>
-            <input
-              v-model="item.keyword_input"
-              type="text"
-              class="_upload--keywordInput"
-              :placeholder="$t('add_keyword')"
-              :aria-label="$t('add_keyword')"
-              @keydown.enter.prevent="addKeyword(item, item.keyword_input)"
-              @keydown.188.prevent="addKeyword(item, item.keyword_input)"
-              @blur="addKeyword(item, item.keyword_input)"
-            />
-          </div>
-          <div
-            v-if="keywordSuggestions(item).length"
-            class="_upload--choices _upload--suggestions"
-          >
-            <button
-              v-for="keyword in keywordSuggestions(item)"
-              :key="keyword"
-              type="button"
-              class="u-button u-button_small _upload--choice"
-              @click="addKeyword(item, keyword)"
-            >
-              + {{ keyword }}
-            </button>
-          </div>
+          <KeywordsPicker
+            :value="item.keywords"
+            :used="used_keywords"
+            @input="setKeywords(item, $event)"
+          />
         </div>
 
         <div v-if="item.status === 'done'" class="_upload--date">
@@ -196,6 +160,8 @@
 
 <script>
 import FarDateConfirm from "@/components/slash/FarDateConfirm.vue";
+import KeywordsPicker from "@/components/slash/KeywordsPicker.vue";
+import { rankKeywords } from "@/utils/keywords.js";
 import {
   farDate,
   formatDateTime,
@@ -250,7 +216,7 @@ export default {
     // added to every file's meta (its place on the canvas)
     additional_meta: { type: Object, default: () => ({}) },
   },
-  components: { FarDateConfirm },
+  components: { FarDateConfirm, KeywordsPicker },
   data() {
     return {
       uid: next_uid++,
@@ -271,7 +237,6 @@ export default {
         sent_caption: "",
         // same: sent with the file, or saved once it is sent
         keywords: [],
-        keyword_input: "",
         // the date field, behind « Custom date »
         show_custom: false,
         date_error: "",
@@ -300,19 +265,8 @@ export default {
       return this.$api.store[this.path]?.$files || [];
     },
     // keywords used in the folder and in this import, most used first
-    known_keywords() {
-      const counts = new Map();
-      const count = (keywords) => {
-        if (!Array.isArray(keywords)) return;
-        for (const k of keywords)
-          if (typeof k === "string" && k.trim())
-            counts.set(k.trim(), (counts.get(k.trim()) || 0) + 1);
-      };
-      this.folder_files.forEach((f) => count(f.keywords));
-      this.items.forEach((item) => count(item.keywords));
-      return [...counts.entries()]
-        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-        .map(([k]) => k);
+    used_keywords() {
+      return rankKeywords([...this.folder_files, ...this.items]);
     },
   },
   watch: {
@@ -433,28 +387,8 @@ export default {
     },
     /* KEYWORDS */
 
-    // the ones not on this file yet that start like what is typed
-    keywordSuggestions(item) {
-      const typed = item.keyword_input.trim().toLowerCase();
-      return this.known_keywords
-        .filter(
-          (k) =>
-            !item.keywords.includes(k) &&
-            (!typed || k.toLowerCase().startsWith(typed))
-        )
-        .slice(0, 8);
-    },
-    addKeyword(item, value) {
-      const keyword = String(value || "")
-        .replace(/,/g, " ")
-        .trim();
-      item.keyword_input = "";
-      if (!keyword || item.keywords.includes(keyword)) return;
-      item.keywords.push(keyword);
-      this.applyKeywords(item);
-    },
-    removeKeyword(item, keyword) {
-      item.keywords = item.keywords.filter((k) => k !== keyword);
+    setKeywords(item, keywords) {
+      item.keywords = keywords;
       this.applyKeywords(item);
     },
     // the keywords of a file already sent; the others take them when sent
@@ -743,35 +677,6 @@ export default {
 
 ._upload--keywords {
   margin-top: calc(var(--spacing) / 2);
-}
-
-._upload--suggestions {
-  margin-top: calc(var(--spacing) / 4);
-}
-
-._upload--keyword {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 0.15rem 0.2rem 0.15rem 0.5rem;
-  background-color: var(--c-slash-blue, var(--c-bleuvert));
-  color: white;
-  font-size: var(--sl-font-size-small, 0.875rem);
-}
-
-._upload--keywordRemove {
-  display: inline-flex;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-
-._upload--keywordInput {
-  flex: 1 1 10rem;
-  width: auto;
-  min-width: 8rem;
 }
 
 ._upload--error {

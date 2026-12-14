@@ -66,6 +66,8 @@ export default {
   uploads_leave:
     "Files are still being sent. Leaving this folder stops them: leave anyway?",
   add_keyword: "Add a keyword…",
+  remove_keyword: "Remove “{keyword}”",
+  keyword_used_in_folder: "Used in this folder",
   network_error: "The connection to the server was lost.",
   error_with_code: "Error: {code}",
 
