@@ -69,6 +69,13 @@ export default {
   remove_keyword: "Remove “{keyword}”",
   keyword_used_in_folder: "Used in this folder",
 
+  // Untagged documents
+  untagged_documents:
+    "No untagged document | 1 untagged document | {count} untagged documents",
+  untagged_alert_instructions:
+    "These documents have no keyword yet. Open each one to add keywords.",
+  see_list: "See the list",
+
   // Media window
   details: "Details",
   dimensions: "Dimensions",

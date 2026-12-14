@@ -70,6 +70,13 @@
           />
         </transition>
 
+        <UntaggedAlert
+          v-if="show_untagged_alert"
+          ref="untaggedAlert"
+          :files="untagged_files"
+          @open="openFromUntaggedList"
+        />
+
         <AddMediasButton
           v-if="show_add_medias_button"
           :folder_path="folder_path"
@@ -146,6 +153,7 @@ import PublicationsSidebar from "@/components/slash/PublicationsSidebar.vue";
 import CanvasSelectionBar from "@/components/slash/CanvasSelectionBar.vue";
 import ContributeModal from "@/components/slash/ContributeModal.vue";
 import AddMediasButton from "@/components/slash/AddMediasButton.vue";
+import UntaggedAlert from "@/components/slash/UntaggedAlert.vue";
 import { dateOf, sortByDate } from "@/utils/timelineMedias.js";
 import NotFound from "@/components/NotFound.vue";
 import SiteHeader from "@/components/nav/SiteHeader.vue";
@@ -171,6 +179,7 @@ export default {
     CanvasSelectionBar,
     ContributeModal,
     AddMediasButton,
+    UntaggedAlert,
     NotFound,
   },
   data() {
@@ -193,6 +202,9 @@ export default {
       canvas_interaction_mode: "pan-zoom",
       // a media just added or imported: the timeline scrolls to it
       timeline_scroll_to: "",
+      // the media window opened from the list of untagged documents: its
+      // arrows go through that list (as it was), and it comes back after
+      untagged_paths: null,
     };
   },
   async created() {
@@ -220,6 +232,11 @@ export default {
     }
   },
   watch: {
+    opened_file(file, previous) {
+      if (file || !previous || !this.untagged_paths) return;
+      this.untagged_paths = null;
+      this.$nextTick(() => this.$refs.untaggedAlert?.reopen());
+    },
     // Watch for route changes to sync view mode from URL
     "$route.query.view"(new_view) {
       if (
@@ -327,8 +344,29 @@ export default {
     // the media window's arrows go through the current view's medias, in
     // the timeline's order
     modal_files() {
+      if (this.untagged_paths) {
+        const by_path = new Map(this.sorted_files.map((f) => [f.$path, f]));
+        return this.untagged_paths
+          .map((path) => by_path.get(path))
+          .filter(Boolean);
+      }
       return sortByDate(
         this.view_mode === "timeline" ? this.timeline_files : this.view_files
+      );
+    },
+    // documents without any keyword: contributors are asked to tag them
+    untagged_files() {
+      return sortByDate(
+        this.view_files.filter(
+          (f) => !Array.isArray(f.keywords) || f.keywords.length === 0
+        )
+      );
+    },
+    show_untagged_alert() {
+      return (
+        !!this.folder &&
+        this.can_contribute_current_folder &&
+        this.untagged_files.length > 0
       );
     },
     view_files() {
@@ -729,6 +767,10 @@ export default {
           file: metafilename,
         },
       });
+    },
+    openFromUntaggedList(path, paths) {
+      this.untagged_paths = paths;
+      this.switchToFileWithTransition(path);
     },
     // another media, in the open window: no new entry in the history
     navigateItemModal(path) {
