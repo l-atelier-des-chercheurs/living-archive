@@ -68,6 +68,10 @@ export default {
   add_keyword: "Add a keyword…",
   remove_keyword: "Remove “{keyword}”",
   keyword_used_in_folder: "Used in this folder",
+
+  // Media window
+  details: "Details",
+  dimensions: "Dimensions",
   network_error: "The connection to the server was lost.",
   error_with_code: "Error: {code}",
 

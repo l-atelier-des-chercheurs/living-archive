@@ -1,104 +1,125 @@
 <template>
-  <div class="_itemModal" :class="{ 'is--mobileView': $root.is_mobile_view }">
+  <!-- A media's window: the media large on the left, on a dark stage, with
+  arrows to the previous and next media (← → on the keyboard too); on the
+  right, one panel: who and when, then its information, its discussion
+  or its sharing. -->
+  <div
+    class="_itemModal"
+    :class="{ 'is--mobileView': $root.is_mobile_view }"
+    role="dialog"
+    aria-modal="true"
+    :aria-label="title"
+  >
     <div class="_itemModal--overlay" @click="closeModal" />
-    <button
-      type="button"
-      class="u-button u-button_icon u-button_glass _closeBtn"
-      @click="$emit('close')"
-      :title="$t('close')"
-    >
-      <b-icon icon="x-lg" />
-    </button>
 
-    <div class="_itemModal--contentWrapper">
-      <div class="_meta">
-        <div class="_meta--buttons">
-          <button
-            type="button"
-            class="u-button u-button_icon"
-            :class="{ 'is--active': current_view === 'informations' }"
-            @click="setView('informations')"
-            :title="$t('informations')"
-          >
-            <b-icon icon="info-circle" />
-          </button>
-          <button
-            class="u-button u-button_icon"
-            :class="{ 'is--active': current_view === 'chats' }"
-            @click="setView('chats')"
-            :title="$t('chats')"
-          >
-            <b-icon icon="chat-left-text-fill" />
-          </button>
-          <button
-            class="u-button u-button_icon"
-            :class="{ 'is--active': current_view === 'qrcode' }"
-            @click="setView('qrcode')"
-            :title="$t('share')"
-          >
-            <svg
-              enable-background="new 0 0 90 90"
-              viewBox="0 0 90 90"
-              xmlns="http://www.w3.org/2000/svg"
-              width="1.35rem"
-              height="1.35rem"
-            >
-              <path
-                d="m48 0v42h42v-42zm36 36h-30v-30h30zm-71 41h16v-16h-16zm-13 13h42v-42h-42zm6-36h30v30h-30zm57-6h-15v13h15zm6 6h8v7h-8v12h-8v-8h-9v8h5v9h-9v8h21v-8h13v-9h-5v-8h13v-17h-21zm-69-12h42v-42h-42zm6-36h30v30h-30zm84 84v-8h-8v8zm-77-61h16v-16h-16zm64-16h-16v16h16z"
-              ></path>
-            </svg>
-          </button>
-        </div>
-        <div class="_meta--content">
-          <transition name="flip-panel" mode="out-in">
-            <div
-              v-if="current_view === 'informations'"
-              key="informations"
-              class="_panel"
-            >
-              <ItemMeta :file="file" @removed="$emit('close')" />
-            </div>
-            <div
-              v-else-if="current_view === 'chats'"
-              key="chats"
-              class="_panel _panel_chats"
-            >
-              <ItemChat
-                v-if="has_opened_chats"
-                :key="file.$path"
-                :file="file"
-                @close="setView('informations')"
-              />
-            </div>
-            <div
-              v-else-if="current_view === 'qrcode'"
-              key="qrcode"
-              class="_panel _panel_qrcode"
-            >
-              <QRCodeWithLink
-                v-if="has_opened_qrcode"
-                :url="media_preview_url"
-              />
-            </div>
-          </transition>
-        </div>
-      </div>
-      <div v-if="file.$type === 'marker'" class="_file _file_marker">
-        <div class="_markerPreview">
+    <div class="_itemModal--layout">
+      <div class="_stage" @click.self="closeModal">
+        <button
+          v-if="previous_file"
+          type="button"
+          class="_stage--nav is--previous"
+          :title="`${$t('previous')} (←)`"
+          :aria-label="$t('previous')"
+          @click="goTo(previous_file)"
+        >
+          <b-icon icon="chevron-left" />
+        </button>
+
+        <div
+          v-if="is_marker"
+          :key="file.$path"
+          class="_stage--media is--marker"
+        >
           <b-icon icon="flag-fill" />
           <span>{{ file.caption || $t("marker") }}</span>
         </div>
+        <div
+          v-else
+          :key="file.$path"
+          class="_stage--media"
+          :class="`is--${file.$type}`"
+        >
+          <MediaContent
+            :file="file"
+            :resolution="1600"
+            :context="'full'"
+            :show_fs_button="true"
+            :zoom_on_click="false"
+            :can_edit="true"
+          />
+        </div>
+
+        <button
+          v-if="next_file"
+          type="button"
+          class="_stage--nav is--next"
+          :title="`${$t('next')} (→)`"
+          :aria-label="$t('next')"
+          @click="goTo(next_file)"
+        >
+          <b-icon icon="chevron-right" />
+        </button>
       </div>
-      <div v-else class="_file">
-        <MediaContent
-          :file="file"
-          :resolution="1600"
-          :context="'full'"
-          :show_fs_button="true"
-          :zoom_on_click="false"
-          :can_edit="true"
-        />
-      </div>
+
+      <aside class="_panel">
+        <header class="_panel--header">
+          <span
+            class="_panel--authorDot"
+            :style="{ '--author-color': author_color }"
+            aria-hidden="true"
+          />
+          <div class="_panel--title">
+            <strong>{{ title }}</strong>
+            <span v-if="date_label" class="_panel--date">{{ date_label }}</span>
+          </div>
+          <span v-if="position_label" class="_panel--position">
+            {{ position_label }}
+          </span>
+          <button
+            type="button"
+            class="u-button u-button_icon _panel--close"
+            :title="$t('close')"
+            :aria-label="$t('close')"
+            @click="closeModal"
+          >
+            <b-icon icon="x-lg" />
+          </button>
+        </header>
+
+        <nav class="_panel--tabs" role="tablist">
+          <button
+            v-for="tab in tabs"
+            :key="tab.key"
+            type="button"
+            role="tab"
+            class="_panel--tab"
+            :class="{ 'is--active': current_view === tab.key }"
+            :aria-selected="current_view === tab.key ? 'true' : 'false'"
+            @click="setView(tab.key)"
+          >
+            <b-icon :icon="tab.icon" />
+            {{ $t(tab.label) }}
+          </button>
+        </nav>
+
+        <div class="_panel--content">
+          <ItemMeta
+            v-if="current_view === 'informations'"
+            :file="file"
+            @removed="$emit('close')"
+          />
+          <ItemChat
+            v-else-if="current_view === 'chats'"
+            :key="file.$path"
+            class="_panel--chat"
+            :file="file"
+            @close="setView('informations')"
+          />
+          <div v-else-if="current_view === 'qrcode'" class="_panel--share">
+            <QRCodeWithLink :url="media_preview_url" />
+          </div>
+        </div>
+      </aside>
     </div>
   </div>
 </template>
@@ -106,12 +127,18 @@
 import ItemChat from "./ItemChat.vue";
 import ItemMeta from "./ItemMeta.vue";
 import QRCodeWithLink from "@/adc-core/ui/QRCodeWithLink.vue";
+import { dateOf, formatDateTime } from "@/utils/timelineMedias.js";
 
 export default {
   props: {
     file: {
       type: Object,
       required: true,
+    },
+    // the medias to go through with the arrows, in order
+    files: {
+      type: Array,
+      default: () => [],
     },
   },
   components: {
@@ -122,11 +149,8 @@ export default {
   data() {
     return {
       current_view: "informations",
-      has_opened_chats: false,
-      has_opened_qrcode: false,
     };
   },
-  created() {},
   mounted() {
     // Clear any existing text selection to prevent modal content from being selected
     if (window.getSelection) {
@@ -137,13 +161,46 @@ export default {
   beforeDestroy() {
     window.removeEventListener("keyup", this.handleKeyPress);
   },
-  watch: {
-    current_view(new_view) {
-      if (new_view === "chats") this.has_opened_chats = true;
-      if (new_view === "qrcode") this.has_opened_qrcode = true;
-    },
-  },
   computed: {
+    is_marker() {
+      return this.file.$type === "marker";
+    },
+    tabs() {
+      const tabs = [
+        { key: "informations", label: "informations", icon: "info-circle" },
+        { key: "chats", label: "chats", icon: "chat-left-text" },
+      ];
+      if (!this.is_marker)
+        tabs.push({ key: "qrcode", label: "share", icon: "box-arrow-up" });
+      return tabs;
+    },
+    title() {
+      if (this.is_marker) return this.$t("marker");
+      const type = this.file.$type;
+      if (type && this.$te(type)) return this.$t(type);
+      return this.file.$media_filename || this.$t("other");
+    },
+    date_label() {
+      return formatDateTime(dateOf(this.file), this.$i18n?.locale);
+    },
+    author_color() {
+      return this.$getFirstAuthorColor(this.file.$authors);
+    },
+    index() {
+      return this.files.findIndex((f) => f.$path === this.file.$path);
+    },
+    previous_file() {
+      return this.index > 0 ? this.files[this.index - 1] : null;
+    },
+    next_file() {
+      return this.index >= 0 && this.index < this.files.length - 1
+        ? this.files[this.index + 1]
+        : null;
+    },
+    position_label() {
+      if (this.index < 0 || this.files.length < 2) return "";
+      return `${this.index + 1} / ${this.files.length}`;
+    },
     media_preview_url() {
       if (!this.file?.$path || !this.file?.$media_filename) return "";
       return this.makeMediaFileURL({
@@ -151,20 +208,37 @@ export default {
         $media_filename: this.file.$media_filename,
       });
     },
-    has_geolocation() {
-      return (
-        !!this.file.$location &&
-        !!this.file.$location.latitude &&
-        !!this.file.$location.longitude
-      );
+  },
+  watch: {
+    // a marker has nothing to share
+    "file.$path"() {
+      if (this.is_marker && this.current_view === "qrcode")
+        this.current_view = "informations";
     },
   },
   methods: {
+    isTyping(event) {
+      const el = event.target;
+      return (
+        !!el &&
+        (el.isContentEditable ||
+          ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName))
+      );
+    },
     handleKeyPress($event) {
+      // a field being edited, or another window above, comes first
+      if (this.isTyping($event) || this.$root.opened_modals > 0) return;
       if ($event.key === "Escape") {
         this.closeModal();
         $event.stopImmediatePropagation();
+      } else if ($event.key === "ArrowLeft" && this.previous_file) {
+        this.goTo(this.previous_file);
+      } else if ($event.key === "ArrowRight" && this.next_file) {
+        this.goTo(this.next_file);
       }
+    },
+    goTo(file) {
+      this.$emit("navigate", file.$path);
     },
     setView(view_name) {
       this.current_view = view_name;
@@ -176,201 +250,285 @@ export default {
 };
 </script>
 <style lang="scss" scoped>
-._closeBtn {
-  position: absolute;
-  top: 0;
-  right: 0;
-  margin: var(--spacing);
-  z-index: 1;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
-}
 ._itemModal {
+  --panel-width: 380px;
+
   position: fixed;
-  width: 100%;
-  height: 100%;
-  padding: 5vmin;
-  overflow: hidden;
+  inset: 0;
   z-index: 1001;
+  padding: 2vmin;
+  overflow: hidden;
   transition: opacity 0.3s ease;
 }
+
 ._itemModal--overlay {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: var(--c-slash-blue, var(--c-bleuvert));
+  inset: 0;
   z-index: -1;
+  background: color-mix(
+    in srgb,
+    var(--c-slash-blue, var(--c-bleuvert)) 30%,
+    rgb(12 14 20 / 94%)
+  );
   cursor: pointer;
 }
-._itemModal--contentWrapper {
+
+._itemModal--layout {
   display: flex;
   flex-flow: row nowrap;
-  gap: calc(var(--spacing) * 1);
+  gap: 2vmin;
   height: 100%;
-  pointer-events: none;
+}
 
-  ._file {
-    flex: 1;
-    background: white;
-    border-radius: var(--border-radius);
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+/* STAGE: the media */
 
-    ::v-deep ._mediaContent {
-      pointer-events: auto;
+._stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3.5rem;
+}
+
+._stage--media {
+  position: relative;
+  width: 100%;
+  height: 100%;
+
+  ::v-deep ._mediaContent {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+
+    ._mediaContent--image {
       position: absolute;
-      top: 0;
-      left: 0;
+      inset: 0;
       width: 100%;
       height: 100%;
-      overflow: hidden;
-
-      &[data-filetype="text"] {
-        padding: calc(var(--spacing) * 1);
-        overflow: auto;
-        align-items: flex-start;
-      }
-
-      ._mediaContent--image {
-        position: absolute;
-        width: 100%;
-        height: 100%;
-
-        object-fit: contain;
-        max-width: none;
-      }
+      object-fit: contain;
+      max-width: none;
     }
   }
 
-  ._meta {
-    flex: 0 0 320px;
+  // a text reads on a page
+  &.is--text {
+    max-width: 52rem;
+    background: white;
+    box-shadow: 0 2px 24px rgb(0 0 0 / 30%);
+
+    ::v-deep ._mediaContent {
+      padding: calc(var(--spacing) * 2);
+      overflow: auto;
+      align-items: flex-start;
+    }
+  }
+
+  // a link, a PDF, a 3D model: on a light card
+  &.is--url,
+  &.is--pdf,
+  &.is--stl,
+  &.is--obj {
+    background: white;
+  }
+
+  // a sound: its player, in the middle
+  &.is--audio {
+    height: auto;
+    max-width: 52rem;
+
+    ::v-deep ._mediaContent {
+      position: relative;
+    }
+  }
+
+  &.is--marker {
+    display: flex;
+    flex-flow: column nowrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing);
+    color: var(--c-slash-mint, #e5ffdb);
+    font-size: 1.75rem;
+    text-align: center;
+
+    .b-icon {
+      font-size: 3.5rem;
+      color: var(--c-slash-burgundy, var(--c-rouge));
+    }
   }
 }
 
-._meta {
+._stage--nav {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
   display: flex;
-  flex-flow: column nowrap;
-  gap: calc(var(--spacing) * 1);
-  // padding: calc(var(--spacing) * 1);
-  height: 100%;
-}
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 12%);
+  color: white;
+  font-size: 1.5rem;
+  transform: translateY(-50%);
+  cursor: pointer;
+  transition: background-color 0.15s;
 
-._meta--buttons {
-  display: flex;
-  flex-flow: row nowrap;
-  gap: calc(var(--spacing) / 2);
+  &:hover,
+  &:focus-visible {
+    background: rgb(255 255 255 / 28%);
+  }
 
-  > button {
-    pointer-events: auto;
+  &.is--previous {
+    left: 0;
+  }
+  &.is--next {
+    right: 0;
   }
 }
-._meta--content {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-  perspective: 1200px;
-}
+
+/* PANEL: who, when, information */
 
 ._panel {
-  position: absolute;
-  inset: 0;
-  pointer-events: auto;
-}
-
-._panel_chats {
-  border-radius: var(--border-radius);
-  background: var(--c-noir);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
-}
-
-._panel_qrcode {
+  flex: 0 0 var(--panel-width);
+  display: flex;
+  flex-flow: column nowrap;
+  min-height: 0;
   background: white;
-  border-radius: var(--border-radius);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
-  overflow: auto;
-  padding: calc(var(--spacing) * 1) calc(var(--spacing) * 1.5);
+  box-shadow: 0 2px 24px rgb(0 0 0 / 25%);
 }
 
-.flip-panel-enter-active,
-.flip-panel-leave-active {
-  transition: transform 0.25s cubic-bezier(0.19, 1, 0.22, 1), opacity 0.25s ease;
+._panel--header {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) / 2);
+  padding: calc(var(--spacing) / 2) calc(var(--spacing) / 2)
+    calc(var(--spacing) / 2) var(--spacing);
+  border-bottom: 1px solid var(--c-gris_clair, #eee);
 }
 
-.flip-panel-enter {
-  transform: perspective(1200px) rotateY(-90deg);
-  opacity: 0;
+._panel--authorDot {
+  flex: 0 0 auto;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--author-color, var(--c-gris, #ccc));
 }
 
-.flip-panel-leave-to {
-  transform: perspective(1200px) rotateY(90deg);
-  opacity: 0;
-}
+._panel--title {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-flow: column nowrap;
+  line-height: 1.25;
 
-@media (prefers-reduced-motion: reduce) {
-  .flip-panel-enter-active,
-  .flip-panel-leave-active {
-    transition: none;
+  strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 
-._file {
-  position: relative;
-  width: 100%;
-  height: 100%;
+._panel--date {
+  font-size: var(--sl-font-size-small, 0.875rem);
+  opacity: 0.7;
+}
 
-  overflow: hidden;
+._panel--position {
+  flex: 0 0 auto;
+  font-family: var(--sl-font-mono, monospace);
+  font-size: var(--sl-font-size-small, 0.875rem);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.6;
+}
+
+._panel--close {
+  flex: 0 0 auto;
+}
+
+._panel--tabs {
   display: flex;
-  flex-flow: column nowrap;
+  border-bottom: 1px solid var(--c-gris_clair, #eee);
+}
+
+._panel--tab {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
   justify-content: center;
-  align-items: center;
-}
+  gap: 0.4em;
+  padding: calc(var(--spacing) / 2);
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: inherit;
+  font-size: var(--sl-font-size-small, 0.875rem);
+  opacity: 0.6;
+  cursor: pointer;
 
-._markerPreview {
-  display: flex;
-  flex-flow: column nowrap;
-  align-items: center;
-  gap: var(--spacing);
-  padding: calc(var(--spacing) * 2);
-  color: var(--c-slash-burgundy, var(--c-rouge));
-  font-size: 1.5rem;
-  text-align: center;
-  pointer-events: auto;
-
-  .b-icon {
-    font-size: 3rem;
+  &:hover {
+    opacity: 1;
+  }
+  &.is--active {
+    border-bottom-color: var(--c-slash-blue, var(--c-bleuvert));
+    opacity: 1;
   }
 }
+
+._panel--content {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-flow: column nowrap;
+
+  > * {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}
+
+._panel--chat {
+  background: var(--c-noir);
+}
+
+._panel--share {
+  overflow: auto;
+  padding: var(--spacing);
+}
+
+/* PHONES: the media above, the panel below */
 
 ._itemModal.is--mobileView {
-  padding: var(--spacing);
+  padding: 0;
 
-  ._closeBtn {
-    margin: calc(var(--spacing) / 2);
-  }
-
-  ._itemModal--contentWrapper {
+  ._itemModal--layout {
     flex-direction: column;
+    gap: 0;
     overflow-y: auto;
-    gap: var(--spacing);
   }
 
-  ._file {
-    flex: 1 1 auto;
-    order: -1;
-    width: 100%;
-    min-height: 55vh;
+  ._stage {
+    flex: 0 0 55vh;
+    padding: 0 2.75rem;
   }
 
-  ._meta {
-    flex: 0 0 auto;
-    width: 100%;
-    height: auto;
+  ._stage--nav {
+    width: 2.25rem;
+    height: 2.25rem;
+    font-size: 1.1rem;
   }
 
-  ._meta--content {
-    min-height: 200px;
-    max-height: 40vh;
+  ._panel {
+    flex: 1 0 auto;
+    min-height: 45vh;
   }
 }
 </style>

@@ -115,6 +115,8 @@
     <ItemModal
       v-if="opened_file"
       :file="opened_file"
+      :files="modal_files"
+      @navigate="navigateItemModal"
       @close="closeItemModalWithTransition"
     />
 
@@ -144,7 +146,7 @@ import PublicationsSidebar from "@/components/slash/PublicationsSidebar.vue";
 import CanvasSelectionBar from "@/components/slash/CanvasSelectionBar.vue";
 import ContributeModal from "@/components/slash/ContributeModal.vue";
 import AddMediasButton from "@/components/slash/AddMediasButton.vue";
-import { dateOf } from "@/utils/timelineMedias.js";
+import { dateOf, sortByDate } from "@/utils/timelineMedias.js";
 import NotFound from "@/components/NotFound.vue";
 import SiteHeader from "@/components/nav/SiteHeader.vue";
 
@@ -321,6 +323,13 @@ export default {
     },
     timeline_files() {
       return this.filtered_files.filter((f) => !f.$type?.startsWith("canvas_"));
+    },
+    // the media window's arrows go through the current view's medias, in
+    // the timeline's order
+    modal_files() {
+      return sortByDate(
+        this.view_mode === "timeline" ? this.timeline_files : this.view_files
+      );
     },
     view_files() {
       return this.timeline_files.filter((f) => f.$type !== "marker");
@@ -720,6 +729,17 @@ export default {
           file: metafilename,
         },
       });
+    },
+    // another media, in the open window: no new entry in the history
+    navigateItemModal(path) {
+      this.$router
+        .replace({
+          query: {
+            ...this.$route.query,
+            file: this.getFilename(path),
+          },
+        })
+        .catch(() => {});
     },
     closeItemModal() {
       this.$router.push({
