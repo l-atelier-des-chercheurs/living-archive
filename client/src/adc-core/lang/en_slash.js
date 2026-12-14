@@ -77,6 +77,10 @@ export default {
   see_list: "See the list",
 
   // Media window
+  reminder_add: "To help find this document, add",
+  reminder_keywords: "keywords",
+  reminder_caption: "a caption",
+  and: "and",
   details: "Details",
   dimensions: "Dimensions",
   network_error: "The connection to the server was lost.",

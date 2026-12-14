@@ -1,6 +1,23 @@
 <template>
   <div class="_itemMeta">
-    <div class="_itemMeta--fields">
+    <div ref="fields" class="_itemMeta--fields">
+      <!-- what this media still lacks: each word leads to its field -->
+      <div v-if="missing.length" class="_itemMeta--reminder" role="status">
+        <b-icon icon="exclamation-triangle" />
+        <p>
+          {{ $t("reminder_add") }}
+          <template v-for="(field, index) in missing">
+            <template v-if="index > 0"> {{ $t("and") }} </template>
+            <button
+              :key="field"
+              type="button"
+              class="_itemMeta--reminderLink"
+              @click="goToField(field)"
+            >{{ $t(`reminder_${field}`) }}</button>
+          </template>.
+        </p>
+      </div>
+
       <div class="_itemMeta--field" v-if="is_marker">
         <TitleField
           :label="$t('marker_label')"
@@ -10,7 +27,11 @@
           :can_edit="true"
         />
       </div>
-      <div class="_itemMeta--field" v-else-if="file.$type !== 'text'">
+      <div
+        v-else-if="file.$type !== 'text'"
+        ref="field_caption"
+        class="_itemMeta--field"
+      >
         <TitleField
           :label="$t('caption')"
           :field_name="'caption'"
@@ -26,7 +47,7 @@
         <TimelineDateField :file="file" />
       </div>
 
-      <div class="_itemMeta--field" v-if="!is_marker">
+      <div v-if="!is_marker" ref="field_keywords" class="_itemMeta--field">
         <DLabel :str="$t('keywords')" />
         <KeywordsPicker
           :value="keywords"
@@ -145,6 +166,19 @@ export default {
     is_marker() {
       return this.file.$type === "marker";
     },
+    // the keywords and caption a document should have, if missing (a text
+    // has no caption; a marker needs neither)
+    missing() {
+      if (this.is_marker) return [];
+      const missing = [];
+      if (!this.keywords.length) missing.push("keywords");
+      const caption = String(this.file.caption || "")
+        .replace(/<[^>]*>/g, "")
+        .replace(/&nbsp;/g, " ")
+        .trim();
+      if (this.file.$type !== "text" && !caption) missing.push("caption");
+      return missing;
+    },
     keywords() {
       if (this.pending_keywords) return this.pending_keywords;
       return Array.isArray(this.file.keywords) ? this.file.keywords : [];
@@ -169,6 +203,17 @@ export default {
     },
   },
   methods: {
+    // scrolled to and highlighted; the keywords' field takes the focus
+    goToField(field) {
+      const el = this.$refs[`field_${field}`];
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      el.classList.remove("is--highlighted");
+      void el.offsetWidth;
+      el.classList.add("is--highlighted");
+      if (field === "keywords") el.querySelector("input")?.focus();
+      else el.querySelector("button, [contenteditable], textarea, input")?.focus();
+    },
     formatDateTime(date) {
       return formatDateTime(date, this.$i18n?.locale);
     },
@@ -212,6 +257,57 @@ export default {
 
 ._itemMeta--field {
   margin-bottom: calc(var(--spacing) * 1.25);
+}
+
+._itemMeta--reminder {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--spacing) / 2);
+  margin-bottom: var(--spacing);
+  padding: calc(var(--spacing) / 2) calc(var(--spacing) * 0.75);
+  background: var(--c-jaune, #ffe66d);
+  color: var(--c-noir, black);
+  font-size: var(--sl-font-size-small, 0.875rem);
+  line-height: 1.35;
+
+  .b-icon {
+    flex: 0 0 auto;
+    margin-top: 0.15em;
+  }
+  p {
+    margin: 0;
+  }
+}
+
+._itemMeta--reminderLink {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+// reached from the reminder: a short flash
+._itemMeta--field.is--highlighted {
+  animation: itemMeta-highlight 1.2s ease-out;
+}
+@keyframes itemMeta-highlight {
+  from {
+    box-shadow: 0 0 0 4px var(--c-jaune, #ffe66d);
+    background: color-mix(in srgb, var(--c-jaune, #ffe66d) 35%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 4px transparent;
+    background: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ._itemMeta--field.is--highlighted {
+    animation: none;
+  }
 }
 
 ._itemMeta--error {
