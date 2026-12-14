@@ -114,7 +114,6 @@ import MarkerModal from "@/components/slash/MarkerModal.vue";
 import UploadFilesModal from "@/components/slash/UploadFilesModal.vue";
 import EmbedPicker from "@/adc-core/modals/EmbedPicker.vue";
 import { createTextMedia } from "@/utils/createTextMedia.js";
-import { creditsMeta } from "@/utils/contributor.js";
 import { AUDIO_ACCEPT, IS_IOS } from "@/utils/audioUtils.js";
 import { TEXT_CANVAS_DEFAULT_WIDTH } from "@/utils/textCanvasUtils.js";
 
@@ -209,13 +208,11 @@ export default {
     clearTimeout(this.error_timeout);
   },
   methods: {
-    // meta of every new media: by its author, placed on the timeline now,
-    // with the name given without an account (utils/contributor.js)
+    // meta of every new media: by its author, placed on the timeline now
     newMediaMeta() {
       const meta = {
         ...this.additional_meta,
         date_timeline: new Date().toISOString(),
-        ...creditsMeta(),
       };
       if (this.connected_as?.$path) meta.$authors = [this.connected_as.$path];
       return meta;

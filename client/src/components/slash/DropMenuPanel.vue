@@ -67,7 +67,6 @@ import AudioRecorder from "@/components/slash/AudioRecorder.vue";
 import UploadFilesModal from "@/components/slash/UploadFilesModal.vue";
 import { AUDIO_ACCEPT, IS_IOS } from "@/utils/audioUtils.js";
 import { createTextMedia } from "@/utils/createTextMedia.js";
-import { creditsMeta } from "@/utils/contributor.js";
 
 export default {
   name: "DropMenuPanel",
@@ -163,7 +162,6 @@ export default {
           y: this.additional_meta?.y,
           width: this.additional_meta?.width ?? TEXT_CANVAS_DEFAULT_WIDTH,
           date_timeline: new Date().toISOString(),
-          ...creditsMeta(),
         };
         if (this.connected_as?.$path) {
           additional_meta.$authors = [this.connected_as.$path];

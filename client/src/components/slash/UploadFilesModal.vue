@@ -8,18 +8,6 @@
     :confirm_before_closing="is_busy"
     @close="close"
   >
-    <!-- the name, given without an account: saved with every file, and
-    remembered by this browser (utils/contributor.js) -->
-    <div v-if="!connected_as" class="u-spacingBottom _upload--name">
-      <DLabel :str="$t('your_name')" :instructions="$t('your_name_instructions')" />
-      <input
-        v-model="name"
-        type="text"
-        autocomplete="name"
-        @change="applyName"
-      />
-    </div>
-
     <ul class="_upload--list">
       <li
         v-for="item in items"
@@ -209,11 +197,6 @@
 <script>
 import FarDateConfirm from "@/components/slash/FarDateConfirm.vue";
 import {
-  contributor,
-  creditsMeta,
-  setContributorName,
-} from "@/utils/contributor.js";
-import {
   farDate,
   formatDateTime,
   isSameDate,
@@ -302,14 +285,6 @@ export default {
     };
   },
   computed: {
-    name: {
-      get() {
-        return contributor.name;
-      },
-      set(value) {
-        setContributorName(value);
-      },
-    },
     is_busy() {
       return this.items.some((item) =>
         ["pending", "sending"].includes(item.status)
@@ -396,7 +371,6 @@ export default {
           // modification date, which the server falls back on
           date_timeline: new Date(item.file.lastModified).toISOString(),
           $client_file_last_modified: item.file.lastModified,
-          ...creditsMeta(),
         };
         if (this.connected_as?.$path)
           additional_meta.$authors = [this.connected_as.$path];
@@ -502,21 +476,6 @@ export default {
       } catch (err) {
         item.error = this.errorMessage(err);
       }
-    },
-    // a name given once some files are sent: on them too
-    async applyName() {
-      const $credits = this.name.trim();
-      for (const item of this.items)
-        if (item.status === "done" && (item.meta.$credits || "") !== $credits)
-          try {
-            await this.$api.updateMeta({
-              path: item.meta.$path,
-              new_meta: { $credits },
-            });
-            item.meta = { ...item.meta, $credits };
-          } catch (err) {
-            item.error = this.errorMessage(err);
-          }
     },
     retry(item) {
       item.status = "pending";
@@ -690,10 +649,6 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-._upload--name input {
-  width: 100%;
-}
-
 ._upload--list {
   display: flex;
   flex-flow: column nowrap;

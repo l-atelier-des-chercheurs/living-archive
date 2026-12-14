@@ -66,9 +66,6 @@ export default {
   uploads_leave:
     "Files are still being sent. Leaving this folder stops them: leave anyway?",
   add_keyword: "Add a keyword…",
-  your_name: "Your name (optional)",
-  your_name_instructions:
-    "It will show with your contributions. This browser will remember it for the next ones.",
   network_error: "The connection to the server was lost.",
   error_with_code: "Error: {code}",
 
