@@ -623,6 +623,11 @@ export default {
   user-select: none;
   background-color: var(--tl-bg);
 
+  // the project's phases below (PhasesBar.vue, in FolderView.vue)
+  &.has--phasesBar {
+    padding-bottom: 7rem;
+  }
+
   // room before the first day: a spacer and not a padding, so that the
   // days' labels stick to the very edge
   &::before {

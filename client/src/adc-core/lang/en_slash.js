@@ -76,6 +76,12 @@ export default {
     "These documents have no keyword yet. Open each one to add keywords.",
   see_list: "See the list",
 
+  // Project phases, under the timeline
+  project_phases: "Project phases",
+  phases_hint:
+    "Click a phase, or drag along the bar, to show only its documents (shift-click: several phases)",
+  documents_count: "No document | 1 document | {count} documents",
+
   // Media window
   reminder_add: "To help find this document, add",
   reminder_keywords: "keywords",

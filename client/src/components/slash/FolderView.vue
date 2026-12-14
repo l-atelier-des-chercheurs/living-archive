@@ -37,7 +37,9 @@
         <GeoMapView v-if="view_mode === 'map'" :files="view_files" />
         <TimelineView
           v-if="view_mode === 'timeline'"
-          :files="timeline_files"
+          :key="timeline_key"
+          class="has--phasesBar"
+          :files="timeline_shown_files"
           :folder_path="folder_path"
           :can_edit="can_contribute_current_folder"
           :scroll_to="timeline_scroll_to"
@@ -46,6 +48,11 @@
           :selected_files="selected_files"
           @select="handleItemSelect"
           @scrolled="timeline_scroll_to = ''"
+        />
+        <PhasesBar
+          v-if="view_mode === 'timeline'"
+          v-model="timeline_range"
+          :files="view_files"
         />
         <MediaGridView
           v-if="view_mode === 'grid'"
@@ -59,6 +66,7 @@
         <transition name="fade">
           <CanvasSelectionBar
             v-if="show_selection_bar"
+            :class="{ 'is--abovePhasesBar': view_mode === 'timeline' }"
             :selection_count="selected_files.length"
             :is_downloading="is_downloading_sources"
             :show_stroke_controls="show_shape_stroke_controls"
@@ -154,6 +162,8 @@ import CanvasSelectionBar from "@/components/slash/CanvasSelectionBar.vue";
 import ContributeModal from "@/components/slash/ContributeModal.vue";
 import AddMediasButton from "@/components/slash/AddMediasButton.vue";
 import UntaggedAlert from "@/components/slash/UntaggedAlert.vue";
+import PhasesBar from "@/components/slash/PhasesBar.vue";
+import { inRange } from "@/utils/phases.js";
 import { dateOf, sortByDate } from "@/utils/timelineMedias.js";
 import NotFound from "@/components/NotFound.vue";
 import SiteHeader from "@/components/nav/SiteHeader.vue";
@@ -180,6 +190,7 @@ export default {
     ContributeModal,
     AddMediasButton,
     UntaggedAlert,
+    PhasesBar,
     NotFound,
   },
   data() {
@@ -205,6 +216,8 @@ export default {
       // the media window opened from the list of untagged documents: its
       // arrows go through that list (as it was), and it comes back after
       untagged_paths: null,
+      // the dates the timeline is limited to ({ start, end }), or null
+      timeline_range: null,
     };
   },
   async created() {
@@ -263,6 +276,7 @@ export default {
         }
         if (old_folder_path && old_folder_path !== new_folder_path) {
           this.selected_files = [];
+          this.timeline_range = null;
         }
 
         this.folder_not_found = false;
@@ -351,7 +365,9 @@ export default {
           .filter(Boolean);
       }
       return sortByDate(
-        this.view_mode === "timeline" ? this.timeline_files : this.view_files
+        this.view_mode === "timeline"
+          ? this.timeline_shown_files
+          : this.view_files
       );
     },
     // documents without any keyword: contributors are asked to tag them
@@ -368,6 +384,15 @@ export default {
         this.can_contribute_current_folder &&
         this.untagged_files.length > 0
       );
+    },
+    // the timeline, between the dates picked on the project's phases
+    timeline_shown_files() {
+      return inRange(this.timeline_files, this.timeline_range);
+    },
+    // another range: the timeline starts over, on its latest documents
+    timeline_key() {
+      const range = this.timeline_range;
+      return range ? `range-${range.start}-${range.end}` : "all";
     },
     view_files() {
       return this.timeline_files.filter((f) => f.$type !== "marker");
@@ -927,6 +952,11 @@ export default {
   min-height: 0;
   overflow: hidden;
   transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+// in the timeline, above the project's phases
+._canvasSelectionBar.is--abovePhasesBar {
+  bottom: calc(var(--fixed-ui-margins) + 6.5rem);
 }
 
 ._contributeFab {
