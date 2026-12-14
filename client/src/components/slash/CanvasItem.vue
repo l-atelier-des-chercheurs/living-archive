@@ -93,10 +93,6 @@ export default {
       type: String,
       default: "canvas", // 'canvas', 'timeline', or 'grid'
     },
-    timelineHeight: {
-      type: Number,
-      default: null,
-    },
     scale_factor: {
       type: Number,
       default: 1,
@@ -188,20 +184,9 @@ export default {
         style.height = "100%";
       }
       if (this.mode === "timeline") {
-        const width = 224;
-        const ratio = this.file.$infos?.ratio;
-        const height =
-          this.timelineHeight || (ratio ? width * ratio : null) || 200;
-
-        style.width = `${width}px`;
-
-        if (height !== null) {
-          style.height = `${height}px`;
-        }
-
-        if (this.file.$type === "image" && ratio) {
-          style.aspectRatio = ratio;
-        }
+        // fills its squares on the timeline's grid (TimelineView.vue)
+        style.width = "100%";
+        style.height = "100%";
       }
       return style;
     },
@@ -651,12 +636,23 @@ export default {
   background: white;
   border-radius: 0;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition: box-shadow 0.2s;
 
   &:hover {
-    z-index: 100;
-    transform: scale(1.02);
     box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+  }
+
+  // a text longer than its tile scrolls inside it (the wheel scrolls only
+  // the text, see TimelineView.vue)
+  ._canvasItem--content[data-filetype="text"] {
+    overflow: auto;
+
+    ::v-deep ._mediaContent,
+    ::v-deep ._mediaContent--rawText {
+      height: auto;
+      min-height: 100%;
+      overflow: visible;
+    }
   }
 }
 

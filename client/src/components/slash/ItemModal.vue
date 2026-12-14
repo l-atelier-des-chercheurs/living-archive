@@ -83,7 +83,13 @@
           </transition>
         </div>
       </div>
-      <div class="_file">
+      <div v-if="file.$type === 'marker'" class="_file _file_marker">
+        <div class="_markerPreview">
+          <b-icon icon="flag-fill" />
+          <span>{{ file.caption || $t("marker") }}</span>
+        </div>
+      </div>
+      <div v-else class="_file">
         <MediaContent
           :file="file"
           :resolution="1600"
@@ -318,6 +324,22 @@ export default {
   flex-flow: column nowrap;
   justify-content: center;
   align-items: center;
+}
+
+._markerPreview {
+  display: flex;
+  flex-flow: column nowrap;
+  align-items: center;
+  gap: var(--spacing);
+  padding: calc(var(--spacing) * 2);
+  color: var(--c-slash-burgundy, var(--c-rouge));
+  font-size: 1.5rem;
+  text-align: center;
+  pointer-events: auto;
+
+  .b-icon {
+    font-size: 3rem;
+  }
 }
 
 ._itemModal.is--mobileView {

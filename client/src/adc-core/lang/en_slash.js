@@ -26,10 +26,51 @@ export default {
     "From Voice Memos: tap Share → Save to Files, then pick it here.",
 
   // TimelineView
-  day_later: "{n} day later | {n} days later",
   week_later: "{n} week later | {n} weeks later",
   month_later: "{n} month later | {n} months later",
   year_later: "{n} year later | {n} years later",
+  days_count: "{count} day | {count} days",
+  fold: "Fold",
+  unfold: "Unfold",
+  size_not_saved:
+    "The new size could not be saved ({code}): the media is back to its size.",
+
+  // Markers, date on the timeline
+  marker: "Marker",
+  marker_label: "Label",
+  add_marker: "Add a marker",
+  date_on_timeline: "Date on the timeline",
+  captured_on: "Captured on",
+  date_of_file: "Date of the file",
+  date_of_modification: "Modified on",
+  date_of_import: "Imported on",
+  custom_date: "Custom date",
+  now: "Now",
+  far_date_before:
+    "This date is in {year}, {years} years before the other medias of the timeline.",
+  far_date_after:
+    "This date is in {year}, {years} years after the other medias of the timeline.",
+  far_date_before_today: "This date is in {year}, {years} years ago.",
+  far_date_after_today: "This date is in {year}, {years} years from now.",
+  far_date_keep: "Keep {year}",
+  far_date_fix: "Fix it",
+
+  // + button, import window
+  photo_video: "Photo or video",
+  drop_files_here: "Drop your files here",
+  drop_release: "Let go to add them",
+  upload_pending: "Waiting",
+  upload_sending: "Sending",
+  upload_done: "Imported",
+  upload_failed: "Failed",
+  uploads_leave:
+    "Files are still being sent. Leaving this folder stops them: leave anyway?",
+  add_keyword: "Add a keyword…",
+  your_name: "Your name (optional)",
+  your_name_instructions:
+    "It will show with your contributions. This browser will remember it for the next ones.",
+  network_error: "The connection to the server was lost.",
+  error_with_code: "Error: {code}",
 
   remove_folder: "Delete folder {name}",
   remove_folder_expl:

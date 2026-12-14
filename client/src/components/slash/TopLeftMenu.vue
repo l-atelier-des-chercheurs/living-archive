@@ -28,64 +28,24 @@
           <div class="_dropMenu--identityUser">
             <FolderContributorsList v-if="folder" :folder="folder" />
           </div>
-          <DropMenuPanel
-            v-if="!$root.is_mobile_view"
-            :folder_path="folder_path"
-            :additional_meta="additional_meta"
-            :show_labels="false"
-          />
         </div>
       </div>
     </div>
   </div>
 </template>
 <script>
-import DropMenuPanel from "@/components/slash/DropMenuPanel.vue";
 import FolderContributorsList from "@/components/slash/FolderContributorsList.vue";
 
 export default {
   components: {
-    DropMenuPanel,
     FolderContributorsList,
   },
   props: {
     folder: Object,
     folder_path: String,
-    canvas_zoom: Number,
-    canvas_scroll: Object,
     current_folder_title: {
       type: String,
       default: "",
-    },
-  },
-  data() {
-    return {
-      files_to_import: [],
-    };
-  },
-  computed: {
-    additional_meta() {
-      if (!this.canvas_scroll) return {};
-      const baseWidth = 320;
-      const width = this.canvas_zoom
-        ? Math.round(baseWidth / this.canvas_zoom)
-        : baseWidth;
-      const x = this.canvas_scroll.topleft_x + 150;
-      const y = this.canvas_scroll.topleft_y + 150;
-
-      return { x, y, width };
-    },
-  },
-  methods: {
-    openFileImport() {
-      this.$refs.file_input?.click();
-    },
-    onFileSelect(event) {
-      const files = Array.from(event.target.files || []);
-      event.target.value = "";
-      if (files.length) {
-        this.files_to_import = files;
-      }
     },
   },
 };
@@ -120,28 +80,6 @@ export default {
   flex-direction: column;
   align-items: flex-start;
   gap: calc(var(--spacing) / 6);
-}
-
-._dropMenu--fileInput {
-  position: absolute;
-  width: 0;
-  height: 0;
-  opacity: 0;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  pointer-events: none;
-}
-
-._dropMenu--openButton {
-  display: block;
-
-  padding: calc(var(--spacing) / 2);
-  line-height: 0;
-
-  border: none;
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.19, 1, 0.22, 1);
-  flex-shrink: 0;
 }
 
 

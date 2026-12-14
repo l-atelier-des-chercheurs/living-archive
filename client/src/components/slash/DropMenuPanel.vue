@@ -52,28 +52,26 @@
       @close="show_audio_recorder = false"
     />
 
-    <UploadFiles
+    <UploadFilesModal
       v-if="files_to_import.length > 0"
-      :files_to_import="files_to_import"
+      :files="files_to_import"
       :path="folder_path"
-      :allow_caption_edition="true"
       :additional_meta="additional_meta"
-      @importedMedias="onImportedMedias"
-      @close="
-        files_to_import = [];
-        $emit('close');
-      "
+      @close="onImportClosed"
     />
   </div>
 </template>
 <script>
 import { TEXT_CANVAS_DEFAULT_WIDTH } from "@/utils/textCanvasUtils.js";
 import AudioRecorder from "@/components/slash/AudioRecorder.vue";
+import UploadFilesModal from "@/components/slash/UploadFilesModal.vue";
 import { AUDIO_ACCEPT, IS_IOS } from "@/utils/audioUtils.js";
+import { createTextMedia } from "@/utils/createTextMedia.js";
+import { creditsMeta } from "@/utils/contributor.js";
 
 export default {
   name: "DropMenuPanel",
-  components: { AudioRecorder },
+  components: { AudioRecorder, UploadFilesModal },
   props: {
     folder_path: {
       type: String,
@@ -160,39 +158,29 @@ export default {
         return;
       }
       if (row.id === "text") {
-        const filename = `text-${+new Date()}.txt`;
         const additional_meta = {
           x: this.additional_meta?.x,
           y: this.additional_meta?.y,
           width: this.additional_meta?.width ?? TEXT_CANVAS_DEFAULT_WIDTH,
+          date_timeline: new Date().toISOString(),
+          ...creditsMeta(),
         };
         if (this.connected_as?.$path) {
           additional_meta.$authors = [this.connected_as.$path];
         }
 
-        const { meta_filename } = await this.$api.uploadText({
-          path: this.folder_path,
-          filename,
+        await createTextMedia(this, {
+          folder_path: this.folder_path,
           additional_meta,
-        });
-
-        const path = `${this.folder_path}/${meta_filename}`;
-        this.$eventHub.$emit("canvasItem.openWithTransition", path);
-        this.$nextTick(() => {
-          // Trigger once when modal is likely mounted, then retry once for safety.
-          setTimeout(() => {
-            this.$eventHub.$emit(`media.enableEditor.${path}`);
-          }, 350);
-          setTimeout(() => {
-            this.$eventHub.$emit(`media.enableEditor.${path}`);
-          }, 900);
         });
 
         this.$emit("close");
       }
     },
-    onImportedMedias(medias) {
-      this.$emit("importedMedias", medias);
+    // paths of the medias imported
+    onImportClosed(paths) {
+      this.files_to_import = [];
+      this.$emit("importedMedias", paths || []);
       this.$emit("close");
     },
   },

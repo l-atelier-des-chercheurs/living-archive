@@ -7,8 +7,6 @@
           :folder="folder"
           :folder_path="folder.$path"
           :current_folder_title="folder_display_title"
-          :canvas_zoom="canvas_zoom"
-          :canvas_scroll="canvas_scroll"
           @toggleFoldersSidebar="$emit('toggleFoldersSidebar')"
           @openCurrentFolderSettings="openCurrentFolderSettings"
         />
@@ -22,8 +20,8 @@
         <LargeCanvas
           v-if="view_mode === 'canvas'"
           ref="largeCanvas"
-          :files="filtered_files"
-          :all_files="sorted_files"
+          :files="canvas_files"
+          :all_files="canvas_files"
           :zoom="canvas_zoom"
           :zoom_range="zoom_range"
           :folder_path="folder.$path"
@@ -36,21 +34,22 @@
           @update:zoom="canvas_zoom = $event"
           @update:scroll="canvas_scroll = $event"
         />
-        <GeoMapView
-          v-if="view_mode === 'map'"
-          :files="filtered_files_without_canvas_items"
-        />
+        <GeoMapView v-if="view_mode === 'map'" :files="view_files" />
         <TimelineView
           v-if="view_mode === 'timeline'"
-          :files="filtered_files_without_canvas_items"
+          :files="timeline_files"
+          :folder_path="folder_path"
+          :can_edit="can_contribute_current_folder"
+          :scroll_to="timeline_scroll_to"
           :show_media_list_sidebar="show_publications_sidebar"
           :media_list_paths="media_list_paths"
           :selected_files="selected_files"
           @select="handleItemSelect"
+          @scrolled="timeline_scroll_to = ''"
         />
         <MediaGridView
           v-if="view_mode === 'grid'"
-          :files="filtered_files_without_canvas_items"
+          :files="view_files"
           :show_media_list_sidebar="show_publications_sidebar"
           :media_list_paths="media_list_paths"
           :selected_files="selected_files"
@@ -70,6 +69,16 @@
             @update:shape_stroke_width="onShapeStrokeWidthUpdate"
           />
         </transition>
+
+        <AddMediasButton
+          v-if="show_add_medias_button"
+          :folder_path="folder_path"
+          :files="sorted_files"
+          :additional_meta="add_medias_meta"
+          :show_marker="view_mode === 'timeline'"
+          @created="onMediaCreated"
+          @imported="onMediasImported"
+        />
 
         <button
           v-if="show_contribute_fab"
@@ -134,6 +143,8 @@ import FolderSettingsModal from "@/components/slash/FolderSettingsModal.vue";
 import PublicationsSidebar from "@/components/slash/PublicationsSidebar.vue";
 import CanvasSelectionBar from "@/components/slash/CanvasSelectionBar.vue";
 import ContributeModal from "@/components/slash/ContributeModal.vue";
+import AddMediasButton from "@/components/slash/AddMediasButton.vue";
+import { dateOf } from "@/utils/timelineMedias.js";
 import NotFound from "@/components/NotFound.vue";
 import SiteHeader from "@/components/nav/SiteHeader.vue";
 
@@ -157,13 +168,14 @@ export default {
     PublicationsSidebar,
     CanvasSelectionBar,
     ContributeModal,
+    AddMediasButton,
     NotFound,
   },
   data() {
     return {
       folder: null,
       folder_not_found: false,
-      view_mode: "canvas",
+      view_mode: "timeline",
       filter_bar_open: false,
       author_filter: null,
       media_type_filter: null,
@@ -177,6 +189,8 @@ export default {
       selected_files: [],
       is_downloading_sources: false,
       canvas_interaction_mode: "pan-zoom",
+      // a media just added or imported: the timeline scrolls to it
+      timeline_scroll_to: "",
     };
   },
   async created() {
@@ -265,7 +279,9 @@ export default {
       }
 
       if (this.selected_files.length) {
-        const valid_paths = new Set(this.sorted_files.map((file) => file.$path));
+        const valid_paths = new Set(
+          this.sorted_files.map((file) => file.$path)
+        );
         const pruned_selection = this.selected_files.filter((path) =>
           valid_paths.has(path)
         );
@@ -299,8 +315,15 @@ export default {
     filtered_files() {
       return this.sorted_files;
     },
-    filtered_files_without_canvas_items() {
-      return this.filtered_files.filter((f) => !f.$type.startsWith("canvas_"));
+    // markers only split the timeline's days: they are not shown elsewhere
+    canvas_files() {
+      return this.filtered_files.filter((f) => f.$type !== "marker");
+    },
+    timeline_files() {
+      return this.filtered_files.filter((f) => !f.$type?.startsWith("canvas_"));
+    },
+    view_files() {
+      return this.timeline_files.filter((f) => f.$type !== "marker");
     },
     can_edit_current_folder() {
       if (!this.folder) return false;
@@ -363,8 +386,17 @@ export default {
       return (
         this.$root.is_mobile_view &&
         !!this.folder &&
-        !this.show_contribute_modal
+        !this.show_contribute_modal &&
+        !this.show_add_medias_button
       );
+    },
+    // the + button, in every view: for those who can add medias here
+    show_add_medias_button() {
+      return !!this.folder && this.can_contribute_current_folder;
+    },
+    // on the canvas, new medias are placed in view
+    add_medias_meta() {
+      return this.view_mode === "canvas" ? this.contribute_additional_meta : {};
     },
     contribute_additional_meta() {
       if (!this.canvas_scroll) return {};
@@ -430,21 +462,11 @@ export default {
         return;
       }
 
-      // 3. Global fallback (legacy)
-      const stored_view =
-        localStorage.getItem("slash_view_mode") ||
-        localStorage.getItem("slash_viewMode");
-      if (stored_view && valid_modes.includes(stored_view)) {
-        this.view_mode = stored_view;
-        this.persistFolderViewMode(stored_view);
-        this.updateUrlViewMode(stored_view);
-        return;
-      }
-
-      // 4. Default to "canvas"
-      this.view_mode = "canvas";
-      this.persistFolderViewMode("canvas");
-      this.updateUrlViewMode("canvas");
+      // 3. Default: the timeline (the last view used in another folder no
+      // longer carries over)
+      this.view_mode = "timeline";
+      this.persistFolderViewMode("timeline");
+      this.updateUrlViewMode("timeline");
     },
     getStoredFolderViewMode() {
       if (!this.folder_path || typeof localStorage === "undefined") return "";
@@ -462,7 +484,6 @@ export default {
         if (this.folder_path) {
           localStorage.setItem(`slash_view_mode:${this.folder_path}`, mode);
         }
-        localStorage.setItem("slash_view_mode", mode);
       } catch (err) {
         // ignore storage errors
       }
@@ -729,6 +750,23 @@ export default {
     onMediaListPathsUpdate(paths) {
       this.media_list_paths = Array.isArray(paths) ? paths : [];
     },
+    // a text, marker or link added with the + button
+    onMediaCreated(path) {
+      this.timeline_scroll_to = path;
+    },
+    // files imported: the oldest of them on the timeline
+    onMediasImported(paths) {
+      if (!paths?.length) return;
+      const imported = this.sorted_files.filter((f) => paths.includes(f.$path));
+      if (!imported.length) {
+        this.timeline_scroll_to = paths[0];
+        return;
+      }
+      const oldest = imported.reduce((a, b) =>
+        new Date(dateOf(b)) < new Date(dateOf(a)) ? b : a
+      );
+      this.timeline_scroll_to = oldest.$path;
+    },
     handleItemSelect(file_path, mode) {
       if (mode === "append") {
         if (this.selected_files.includes(file_path)) return;
@@ -798,7 +836,6 @@ export default {
 }
 
 ._folderView {
-  --folder-bg: var(--c-slash-blue, var(--c-bleuvert));
   --folder-fg: var(--c-slash-mint, #e5ffdb);
   --folder-accent: var(--c-slash-burgundy, var(--c-rouge));
   --border-radius: 0;

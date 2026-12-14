@@ -51,6 +51,7 @@
 <script>
 import CanvasItem from "@/components/slash/CanvasItem.vue";
 import ViewEmptyMessage from "@/components/slash/ViewEmptyMessage.vue";
+import { dateOf } from "@/utils/timelineMedias.js";
 
 const GROUP_BY_STORAGE_KEY = "slash_grid_group_by";
 const TYPE_ORDER = [
@@ -168,9 +169,11 @@ export default {
       const map = new Map();
 
       for (const file of this.files) {
-        const key = dayKey(file.$date_created);
+        // its date on the timeline, if moved there (utils/timelineMedias.js)
+        const file_date = dateOf(file);
+        const key = dayKey(file_date);
         if (!map.has(key)) {
-          const date = file.$date_created ? new Date(file.$date_created) : null;
+          const date = file_date ? new Date(file_date) : null;
           const label =
             key === "unknown" || !date || Number.isNaN(date.getTime())
               ? this.$t("grid_group_unknown_date")

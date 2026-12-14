@@ -164,6 +164,18 @@
             },
             "text": {
               "type": "string"
+            },
+            "date_timeline": {
+              "type": "string"
+            },
+            "keywords": {
+              "type": "array"
+            },
+            "w": {
+              "type": "number"
+            },
+            "h": {
+              "type": "number"
             }
           }
         },

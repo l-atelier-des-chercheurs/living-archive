@@ -105,7 +105,7 @@ export default {
       return this.$root.is_mobile_view;
     },
     view_modes() {
-      return ["canvas", "grid", "timeline", "map"];
+      return ["timeline", "canvas", "grid", "map"];
     },
   },
   watch: {

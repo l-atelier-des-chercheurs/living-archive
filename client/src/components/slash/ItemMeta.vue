@@ -1,12 +1,21 @@
 <template>
   <div class="_itemMeta">
     <strong class="_itemMeta--filename">
-      {{ file.$media_filename }}
+      {{ is_marker ? $t("marker") : file.$media_filename }}
     </strong>
 
     <hr class="_itemMeta--separator" />
 
-    <div class="u-spacingBottom" v-if="file.$type !== 'text'">
+    <div class="u-spacingBottom" v-if="is_marker">
+      <TitleField
+        :label="$t('marker_label')"
+        :field_name="'caption'"
+        :content="file.caption"
+        :path="file.$path"
+        :can_edit="true"
+      />
+    </div>
+    <div class="u-spacingBottom" v-else-if="file.$type !== 'text'">
       <TitleField
         :label="$t('caption')"
         :field_name="'caption'"
@@ -19,6 +28,10 @@
     </div>
 
     <div class="u-spacingBottom">
+      <TimelineDateField :file="file" />
+    </div>
+
+    <div class="u-spacingBottom" v-if="!is_marker">
       <TagsField
         :label="$t('keywords')"
         :field_name="'keywords'"
@@ -60,6 +73,7 @@
     </div>
 
     <PositionPicker
+      v-if="!is_marker"
       :label="$t('location')"
       :field_name="'$location'"
       :content="file.$location"
@@ -68,7 +82,7 @@
     />
 
     <div class="_itemMeta--remove">
-      <DownloadFile :file="file" />
+      <DownloadFile v-if="!is_marker" :file="file" />
       <button
         type="button"
         class="u-button u-button_red u-button_small"
@@ -91,6 +105,7 @@
 <script>
 import PositionPicker from "@/adc-core/inputs/PositionPicker.vue";
 import RemoveMenu2 from "@/adc-core/fields/RemoveMenu2.vue";
+import TimelineDateField from "@/components/slash/TimelineDateField.vue";
 
 export default {
   props: {
@@ -102,6 +117,7 @@ export default {
   components: {
     PositionPicker,
     RemoveMenu2,
+    TimelineDateField,
   },
   data() {
     return {
@@ -109,6 +125,10 @@ export default {
     };
   },
   computed: {
+    // a marker on the timeline: no media, only a label and a date
+    is_marker() {
+      return this.file.$type === "marker";
+    },
     authors_path() {
       return this.file.$authors || "noone";
     },
